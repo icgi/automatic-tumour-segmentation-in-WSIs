@@ -80,6 +80,12 @@ Example:
 $ python full_scan_segmentation.py /path/to/scans/*.svs /path/to/output /path/to/local-cache /path/to/model.tar
 ```
 
+Inference accepts descriptive checkpoint filenames, including the published primary
+model. Numeric checkpoint steps in filenames are required only when resuming training.
+If using a Docker image built before this fix, rebuild the image or bind-mount the
+updated `process/src/configurations.py` at `/workdir/process/src/configurations.py`.
+Rerun without `--overwrite` to reuse completed preprocessing in the same output folder.
+
 Make sure that the tile merging program (which is written in rust) is compiled. To do
 so, enter `preprocess/tile_with_overlap` and run
 

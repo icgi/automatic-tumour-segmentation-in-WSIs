@@ -556,8 +556,12 @@ def additional_setup(conf: Configurations, train_mode: bool) -> Configurations:
 
 def create_output_directory(conf: Configurations) -> Configurations:
     if conf.restore_path is not None:
-        # filename is assumed to be on the form state-checkpoint_step-{step:06}.pth
-        conf.restore_step = int(conf.restore_path.stem.split("-")[-1])
+        try:
+            conf.restore_step = int(conf.restore_path.stem.split("-")[-1])
+        except ValueError:
+            if conf.train_mode:
+                raise
+            conf.restore_step = None
 
     if conf.train_mode:
         train_set_name = conf.input_data_path.stem
@@ -587,18 +591,23 @@ def create_output_directory(conf: Configurations) -> Configurations:
         conf.checkpoint_dir.mkdir(exist_ok=True)
         conf.log_src_dir.mkdir(parents=True, exist_ok=True)
     else:
-        test_set_name = conf.input_data_path.stem
-        if conf.output_dir is None:
-            inference_dir = conf.restore_path.parents[1].joinpath("inference")
-        else:
-            inference_dir = conf.output_dir
-        set_dir = inference_dir.joinpath(test_set_name)
-        run_parent_dir = set_dir.joinpath("results")
-        run_parent_dir.mkdir(parents=True, exist_ok=True)
-        run_dir = run_parent_dir.joinpath(conf.config_name)
-        run_dir = run_dir.joinpath("checkpoint_{:06d}".format(conf.restore_step))
         if conf.run_dir is not None:
             run_dir = conf.run_dir
+        else:
+            test_set_name = conf.input_data_path.stem
+            if conf.output_dir is None:
+                inference_dir = conf.restore_path.parents[1].joinpath("inference")
+            else:
+                inference_dir = conf.output_dir
+            set_dir = inference_dir.joinpath(test_set_name)
+            run_parent_dir = set_dir.joinpath("results")
+            run_parent_dir.mkdir(parents=True, exist_ok=True)
+            run_dir = run_parent_dir.joinpath(conf.config_name)
+            if conf.restore_step is None:
+                checkpoint_name = f"checkpoint_{conf.restore_path.stem}"
+            else:
+                checkpoint_name = "checkpoint_{:06d}".format(conf.restore_step)
+            run_dir = run_dir.joinpath(checkpoint_name)
 
         conf.probability_map_dir = run_dir.joinpath("probability_maps_class-255")
         conf.debug_dir = run_dir.joinpath("debug")

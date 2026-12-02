@@ -493,9 +493,9 @@ def segment_probability(paths: Paths, config: Config):
             str(paths.smooth_probability),
             "--smooth",
             "--method",
-            "hysteresis-85-229",
+            "hysteresis-85-127",
             "--prune",
-            "percentile-95-229",
+            "condpercentile-95-127",
             "--overwrite",
             "yes" if config.overwrite else "no",
         ]
