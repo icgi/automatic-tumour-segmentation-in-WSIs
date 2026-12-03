@@ -63,8 +63,13 @@ def prepare_probability_map(image):
     return image
 
 
-def prune_regions(mask, probability_map, method):
-    assert method.startswith("percentile"), f"Invalid prune method format: {method}"
+def prune_regions(mask, probability_map, method, seed_mask=None):
+    if method.startswith("condpercentile"):
+        if seed_mask is None:
+            raise ValueError("Conditional percentile pruning requires a hysteresis seed mask.")
+    else:
+        assert method.startswith("percentile"), f"Invalid prune method format: {method}"
+        seed_mask = None
     if len(method.split("-")) == 1:
         percentile = 50
         threshold = 229
@@ -83,6 +88,8 @@ def prune_regions(mask, probability_map, method):
         values = probability_map[region_mask]
         if np.percentile(values, percentile) > threshold:
             new_mask[region_mask] = True
+        elif seed_mask is not None:
+            new_mask[region_mask] = seed_mask[region_mask]
     return new_mask
 
 
@@ -100,6 +107,7 @@ def prepare_mask(
     if smooth:
         probability_map = prepare_probability_map(probability_map)
 
+    seed_mask = None
     if method == "argmax":
         mask = probability_map > 127
     elif method == "crf":
@@ -166,6 +174,8 @@ def prepare_mask(
         hysteresis_mask = filters.apply_hysteresis_threshold(
             probability_map, threshold_lower, threshold_higher
         )
+        if prune is not None and prune.startswith("condpercentile"):
+            seed_mask = probability_map > threshold_higher
         mask = hysteresis_mask.astype(bool)
     elif method.startswith("reconstruction"):
         if len(method.split("-")) == 1:
@@ -192,6 +202,6 @@ def prepare_mask(
         sys.exit()
 
     if prune is not None:
-        mask = prune_regions(mask, orig_probability_map, prune)
+        mask = prune_regions(mask, orig_probability_map, prune, seed_mask)
 
     return mask, probability_map
